@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Combate de Pipas - Caça-Palavras</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 25px;
+      width: 100%;
+      max-width: 500px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+
+    h1 {
+      color: #0288d1;
+      margin-bottom: 10px;
+      font-size: 2rem;
+    }
+
+    p.subtitle {
+      color: #555;
+      margin-bottom: 25px;
+    }
+
+    .loading {
+      font-size: 1.2rem;
+      color: #0288d1;
+      font-weight: bold;
+      margin: 20px 0;
+    }
+
+    /* Tela Inicial - Seleção de Pipas com Rabiola e Animação */
+    .kites-container {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      margin-top: 20px;
+      min-height: 220px;
+    }
+
+    .kite-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .kite-wrapper:hover {
+      transform: scale(1.08);
+    }
+
+    /* Animação de Flutuação (Subir e Descer) */
+    .kite-float-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .easy-float {
+      animation: floatKite 3s ease-in-out infinite alternate;
+    }
+
+    .medium-float {
+      animation: floatKite 2.5s ease-in-out infinite alternate;
+      animation-delay: 0.4s;
+    }
+
+    .hard-float {
+      animation: floatKite 2.8s ease-in-out infinite alternate;
+      animation-delay: 0.8s;
+    }
+
+    @keyframes floatKite {
+      0% {
+        transform: translateY(0px);
+      }
+      100% {
+        transform: translateY(-12px);
+      }
+    }
+
+    /* Estilo Base da Pipa */
+    .kite {
+      transform: rotate(45deg);
+      border-radius: 4px;
+      box-shadow: 3px 3px 8px rgba(0,0,0,0.2);
+    }
+
+    .kite.small { width: 45px; height: 45px; background: #4CAF50; }
+    .kite.medium { width: 60px; height: 60px; background: #FF9800; }
+    .kite.large { width: 75px; height: 75px; background: #F44336; }
+
+    /* Rabiola SVG */
+    .tail-svg {
+      margin-top: -10px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .tail-line {
+      fill: none;
+      stroke: #555;
+      stroke-width: 1.5;
+      stroke-dasharray: 2,2;
+    }
+
+    .tail-ribbon {
+      fill: #333;
+    }
+
+    .kite-label { font-weight: bold; color: #333; margin-top: 8px; }
+    .kite-subtext { font-size: 0.8rem; color: #666; }
+
+    /* Arena do Jogo */
+    .sky-arena {
+      width: 100%;
+      height: 120px;
+      background: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+      border-radius: 12px;
+      position: relative;
+      margin-bottom: 15px;
+      overflow: hidden;
+      border: 2px solid #0288d1;
+    }
+
+    .sky-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .kite-battle {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      transform: rotate(45deg);
+      border-radius: 3px;
+      z-index: 2;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+    }
+
+    .player-kite {
+      background: #4CAF50;
+      top: 20px;
+      left: 35%;
+      animation: floatPlayer 3s ease-in-out infinite alternate;
+    }
+
+    .enemy-kite {
+      background: #F44336;
+      top: 30px;
+      right: 35%;
+      animation: floatEnemy 3.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatPlayer {
+      0% { transform: translate(0, 0) rotate(45deg); }
+      100% { transform: translate(15px, -10px) rotate(50deg); }
+    }
+
+    @keyframes floatEnemy {
+      0% { transform: translate(0, 0) rotate(45deg); }
+      100% { transform: translate(-15px, 10px) rotate(40deg); }
+    }
+
+    /* Estilos do Jogo */
+    .hidden { display: none !important; }
+
+    .game-stats {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+
+    .timer { color: #d32f2f; }
+    .score { color: #388E3C; }
+
+    .word-display {
+      font-size: 1.6rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      height: 35px;
+      margin-bottom: 15px;
+      color: #0288d1;
+      border-bottom: 2px dashed #0288d1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .letters-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .letter-btn {
+      background: #FFF;
+      border: 3px solid #0288d1;
+      border-radius: 10px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #0288d1;
+      padding: 12px 0;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0288d1;
+    }
+
+    .letter-btn.vowel {
+      border-color: #ff9800;
+      color: #e65100;
+      box-shadow: 0 4px 0 #ff9800;
+    }
+
+    .letter-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #0288d1;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+    }
+
+    .btn-submit { background: #4CAF50; }
+    .btn-clear { background: #FF9800; }
+
+    /* Ilustrações de Resultado (Pipas) */
+    .result-illustration {
+      width: 100%;
+      height: 180px;
+      background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+      border-radius: 12px;
+      margin-bottom: 15px;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #0288d1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .win-kite {
+      width: 60px;
+      height: 60px;
+      background: #4CAF50;
+      transform: rotate(45deg);
+      position: relative;
+      animation: victoryFly 2s ease-in-out infinite alternate;
+      box-shadow: 3px 3px 10px rgba(0,0,0,0.2);
+    }
+
+    @keyframes victoryFly {
+      0% { transform: translateY(10px) rotate(45deg); }
+      100% { transform: translateY(-15px) rotate(40deg); }
+    }
+
+    .falling-kite-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cut-line {
+      position: absolute;
+      top: 20px;
+      left: 20%;
+      width: 60%;
+      height: 2px;
+      background: repeating-linear-gradient(90deg, #fff, #fff 5px, transparent 5px, transparent 10px);
+    }
+
+    .falling-kite {
+      width: 50px;
+      height: 50px;
+      background: #F44336;
+      position: absolute;
+      top: 20px;
+      right: 30%;
+      transform: rotate(70deg);
+      animation: fallAnimation 2.5s ease-in forwards;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+    }
+
+    @keyframes fallAnimation {
+      0% { top: 20px; right: 30%; transform: rotate(70deg); }
+      100% { top: 120px; right: 10%; transform: rotate(180deg); }
+    }
+
+    .result-message {
+      font-size: 1.4rem;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .win { color: #388E3C; }
+    .lose { color: #D32F2F; }
+
+    .btn-restart {
+      background: #0288d1;
+      padding: 12px 25px;
+      font-size: 1.1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- TELA INICIAL -->
+    <div id="start-screen">
+      <h1>Combate de Pipas 🪁</h1>
+      
+      <div id="loading-box" class="loading">
+        Baixando dicionário de português...
+      </div>
+
+      <div id="kites-box" class="hidden">
+        <p class="subtitle">Escolha seu adversário pelo tamanho da pipa:</p>
+        <div class="kites-container">
+          
+          <!-- Pipa Fácil -->
+          <div class="kite-wrapper" onclick="startGame(70)">
+            <div class="kite-float-container easy-float">
+              <div class="kite small"></div>
+              <svg class="tail-svg" width="30" height="50" viewBox="0 0 30 50">
+                <path d="M15 0 Q25 15 15 30 T15 50" class="tail-line" />
+                <polygon points="20,12 25,10 23,16" class="tail-ribbon" />
+                <polygon points="10,25 7,22 11,28" class="tail-ribbon" />
+                <polygon points="17,38 21,35 19,42" class="tail-ribbon" />
+              </svg>
+            </div>
+            <div class="kite-label">Fácil</div>
+            <div class="kite-subtext">5 palavras<br>70 segundos</div>
+          </div>
+
+          <!-- Pipa Médio -->
+          <div class="kite-wrapper" onclick="startGame(65)">
+            <div class="kite-float-container medium-float">
+              <div class="kite medium"></div>
+              <svg class="tail-svg" width="35" height="65" viewBox="0 0 35 65">
+                <path d="M17 0 Q5 20 17 40 T17 65" class="tail-line" />
+                <polygon points="10,15 5,12 8,18" class="tail-ribbon" style="fill: #e65100;" />
+                <polygon points="20,30 25,27 22,34" class="tail-ribbon" style="fill: #e65100;" />
+                <polygon points="12,48 8,45 10,52" class="tail-ribbon" style="fill: #e65100;" />
+              </svg>
+            </div>
+            <div class="kite-label">Médio</div>
+            <div class="kite-subtext">5 palavras<br>65 segundos</div>
+          </div>
+
+          <!-- Pipa Difícil -->
+          <div class="kite-wrapper" onclick="startGame(60)">
+            <div class="kite-float-container hard-float">
+              <div class="kite large"></div>
+              <svg class="tail-svg" width="40" height="80" viewBox="0 0 40 80">
+                <path d="M20 0 Q32 25 20 50 T20 80" class="tail-line" />
+                <polygon points="26,18 31,15 28,22" class="tail-ribbon" style="fill: #b71c1c;" />
+                <polygon points="14,38 9,35 12,42" class="tail-ribbon" style="fill: #b71c1c;" />
+                <polygon points="24,58 29,55 26,62" class="tail-ribbon" style="fill: #b71c1c;" />
+                <polygon points="16,72 12,69 14,76" class="tail-ribbon" style="fill: #b71c1c;" />
+              </svg>
+            </div>
+            <div class="kite-label">Difícil</div>
+            <div class="kite-subtext">5 palavras<br>60 segundos</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA DE JOGO -->
+    <div id="game-screen" class="hidden">
+      <div class="sky-arena">
+        <svg class="sky-svg">
+          <line x1="40%" y1="35" x2="10%" y2="120" stroke="#ffffff" stroke-width="2" stroke-dasharray="4" />
+          <line x1="60%" y1="45" x2="90%" y2="120" stroke="#ffeb3b" stroke-width="2" stroke-dasharray="4" />
+        </svg>
+        <div class="kite-battle player-kite"></div>
+        <div class="kite-battle enemy-kite"></div>
+      </div>
+
+      <div class="game-stats">
+        <div class="timer">Tempo: <span id="time-left">0</span>s</div>
+        <div class="score">Palavras: <span id="word-count">0</span>/5</div>
+      </div>
+
+      <div class="word-display" id="current-word"></div>
+
+      <div class="letters-grid" id="letters-grid"></div>
+
+      <div class="action-btns">
+        <button class="btn btn-clear" onclick="clearWord()">Limpar</button>
+        <button class="btn btn-submit" onclick="submitWord()">Enviar</button>
+      </div>
+    </div>
+
+    <!-- TELA DE RESULTADO -->
+    <div id="result-screen" class="hidden">
+      <div id="result-illustration" class="result-illustration"></div>
+      <div id="result-message" class="result-message"></div>
+      <button class="btn btn-restart" onclick="showStartScreen()">Jogar Novamente</button>
+    </div>
+  </div>
+
+  <script>
+    let validWordsSet = new Set();
+    const VOWELS = ['A', 'E', 'I', 'O', 'U'];
+    const CONSONANTS = ['B', 'C', 'D', 'F', 'G', 'H', 'J', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'X', 'Z'];
+
+    const gridTemplate = [
+      'V', 'C', 'C', 'V',
+      'C', 'V', 'C', 'C',
+      'C', 'C', 'V', 'C',
+      'V', 'C', 'C', 'V'
+    ];
+
+    let currentGridLetters = [];
+    let currentTimer = null;
+    let timeLeft = 0;
+    let targetWords = 5;
+    let wordsFound = 0;
+    let currentWord = "";
+    let foundWordsList = [];
+
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const loadingBox = document.getElementById('loading-box');
+    const kitesBox = document.getElementById('kites-box');
+    
+    const timeLeftDisplay = document.getElementById('time-left');
+    const wordCountDisplay = document.getElementById('word-count');
+    const currentWordDisplay = document.getElementById('current-word');
+    const lettersGrid = document.getElementById('letters-grid');
+    const resultMessage = document.getElementById('result-message');
+    const resultIllustration = document.getElementById('result-illustration');
+
+    function countSyllables(word) {
+      word = word.toLowerCase();
+      if (word.length <= 2) return 1;
+      const matches = word.match(/[aeiouyáàãâéêíóôõúü]+/g);
+      return matches ? matches.length : 1;
+    }
+
+    async function loadDictionary() {
+      try {
+        const response = await fetch('https://raw.githubusercontent.com/pythonprobr/palavras/master/palavras.txt');
+        const text = await response.text();
+        
+        const wordsArray = text
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toUpperCase()
+          .split(/\r?\n/);
+
+        validWordsSet = new Set(wordsArray);
+
+        loadingBox.classList.add('hidden');
+        kitesBox.classList.remove('hidden');
+      } catch (error) {
+        loadingBox.textContent = "Erro ao carregar o dicionário. Verifique sua conexão.";
+      }
+    }
+
+    loadDictionary();
+
+    function startGame(seconds) {
+      timeLeft = seconds;
+      wordsFound = 0;
+      currentWord = "";
+      foundWordsList = [];
+
+      timeLeftDisplay.textContent = timeLeft;
+      wordCountDisplay.textContent = wordsFound;
+      currentWordDisplay.textContent = "";
+
+      startScreen.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+
+      initializeGrid();
+      startTimer();
+    }
+
+    function initializeGrid() {
+      currentGridLetters = gridTemplate.map(type => {
+        if (type === 'V') {
+          return VOWELS[Math.floor(Math.random() * VOWELS.length)];
+        } else {
+          return CONSONANTS[Math.floor(Math.random() * CONSONANTS.length)];
+        }
+      });
+      renderGrid();
+    }
+
+    function shuffleConsonantsKeepVowels() {
+      currentGridLetters = currentGridLetters.map((letter, index) => {
+        if (gridTemplate[index] === 'C') {
+          return CONSONANTS[Math.floor(Math.random() * CONSONANTS.length)];
+        }
+        return letter;
+      });
+      renderGrid();
+    }
+
+    function renderGrid() {
+      lettersGrid.innerHTML = "";
+      currentGridLetters.forEach((letter, index) => {
+        const btn = document.createElement('button');
+        btn.classList.add('letter-btn');
+        if (gridTemplate[index] === 'V') {
+          btn.classList.add('vowel');
+        }
+        btn.textContent = letter;
+        btn.onclick = () => selectLetter(letter);
+        lettersGrid.appendChild(btn);
+      });
+    }
+
+    function selectLetter(letter) {
+      currentWord += letter;
+      currentWordDisplay.textContent = currentWord;
+    }
+
+    function clearWord() {
+      currentWord = "";
+      currentWordDisplay.textContent = "";
+    }
+
+    function submitWord() {
+      if (currentWord.length === 0) return;
+
+      const isDisyllable = countSyllables(currentWord) >= 2;
+
+      if (validWordsSet.has(currentWord) && !foundWordsList.includes(currentWord) && isDisyllable) {
+        foundWordsList.push(currentWord);
+        wordsFound++;
+        wordCountDisplay.textContent = wordsFound;
+        
+        currentWordDisplay.style.color = "#388E3C";
+        setTimeout(() => {
+          currentWordDisplay.style.color = "#0288d1";
+          clearWord();
+          shuffleConsonantsKeepVowels();
+        }, 300);
+
+        if (wordsFound >= targetWords) {
+          endGame(true);
+        }
+      } else {
+        currentWordDisplay.style.color = "#D32F2F";
+        setTimeout(() => {
+          currentWordDisplay.style.color = "#0288d1";
+          clearWord();
+        }, 300);
+      }
+    }
+
+    function startTimer() {
+      clearInterval(currentTimer);
+      currentTimer = setInterval(() => {
+        timeLeft--;
+        timeLeftDisplay.textContent = timeLeft;
+
+        if (timeLeft <= 0) {
+          clearInterval(currentTimer);
+          if (wordsFound < targetWords) {
+            endGame(false);
+          }
+        }
+      }, 1000);
+    }
+
+    function endGame(won) {
+      clearInterval(currentTimer);
+      gameScreen.classList.add('hidden');
+      resultScreen.classList.remove('hidden');
+
+      if (won) {
+        resultIllustration.innerHTML = '<div class="win-kite"></div>';
+        resultMessage.textContent = "VOCÊ CORTOU O PIPA, PARABÉNS!";
+        resultMessage.className = "result-message win";
+      } else {
+        resultIllustration.innerHTML = `
+          <div class="falling-kite-container">
+            <div class="cut-line"></div>
+            <div class="falling-kite"></div>
+          </div>
+        `;
+        resultMessage.textContent = "VOCÊ FOI CORTADO, TENTE OUTRA VEZ!";
+        resultMessage.className = "result-message lose";
+      }
+    }
+
+    function showStartScreen() {
+      resultScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
